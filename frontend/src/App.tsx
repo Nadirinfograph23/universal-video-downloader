@@ -1,10 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useDownloadsStore } from './store/downloads';
 import { ChooseFolderModal } from './components/ChooseFolderModal';
 import { subscribeDebugLog, getDebugEntries, clearDebugLog, debugLog, subscribeLastError, type DebugEntry, type LastErrorInfo } from './store/debugLog';
+import { getProgressWsUrl, parseProgressMessage } from './services/progressWs';
 import './App.css';
 
 const SAMPLE_VIDEO_URL = 'https://youtu.be/R3GfuzLMPkA?si=AYzP6Sj7xQG1lSmv';
+
+function JobProgressBar({ status, progress }: { status: string; progress: number }) {
+  const percent = status === 'completed' ? 100 : Math.min(100, Math.max(0, progress));
+  const isCompleted = status === 'completed';
+  const isFailed = status === 'failed';
+  const isIndeterminate = status === 'queued' || status === 'paused';
+  return (
+    <div
+      className={`progress-bar ${isCompleted ? 'progress-bar--completed' : ''} ${isFailed ? 'progress-bar--failed' : ''} ${isIndeterminate ? 'progress-bar--indeterminate' : ''}`}
+      role="progressbar"
+      aria-valuenow={isIndeterminate ? undefined : percent}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={isCompleted ? 'Completed' : isFailed ? 'Failed' : `Download progress ${Math.round(percent)}%`}
+    >
+      <div className="progress-bar-fill" style={{ width: isIndeterminate ? undefined : `${percent}%` }} />
+    </div>
+  );
+}
 
 function App() {
   const {
@@ -41,6 +61,35 @@ function App() {
     return subscribeLastError(setLastError);
   }, []);
 
+  const wsReconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const wsUrl = getProgressWsUrl();
+    let ws: WebSocket | null = null;
+    let closed = false;
+
+    const connect = () => {
+      if (closed) return;
+      ws = new WebSocket(wsUrl);
+      ws.onmessage = (event) => {
+        const msg = parseProgressMessage(event.data);
+        if (msg) useDownloadsStore.getState().setJobProgress(msg.job_id, msg.percent);
+      };
+      ws.onclose = () => {
+        ws = null;
+        if (!closed) wsReconnectRef.current = setTimeout(connect, 2000);
+      };
+      ws.onerror = () => { /* reconnect on close */ };
+    };
+
+    connect();
+    return () => {
+      closed = true;
+      if (wsReconnectRef.current) clearTimeout(wsReconnectRef.current);
+      wsReconnectRef.current = null;
+      if (ws) ws.close();
+    };
+  }, []);
+
   useEffect(() => {
     refreshJobs();
     const ACTIVE_STATUSES = ['queued', 'downloading', 'paused'];
@@ -49,7 +98,7 @@ function App() {
       const currentJobs = useDownloadsStore.getState().jobs;
       const hasActive = currentJobs.some((j) => ACTIVE_STATUSES.includes(j.status));
       if (!hasActive) clearInterval(intervalId);
-    }, 2000);
+    }, 500);
     return () => clearInterval(intervalId);
   }, [refreshJobs, pollingKey]);
 
@@ -88,6 +137,10 @@ function App() {
   };
   const allSelected = jobs.length > 0 && selectedIds.size === jobs.length;
   const someSelected = selectedIds.size > 0;
+
+  const completedCount = jobs.filter((j) => j.status === 'completed').length;
+  const failedCount = jobs.filter((j) => j.status === 'failed').length;
+  const inProgressCount = jobs.filter((j) => ['queued', 'downloading', 'paused'].includes(j.status)).length;
   const handleRemoveSelected = async () => {
     if (selectedIds.size === 0) return;
     debugLog('UI', 'App: remove selected', { count: selectedIds.size, ids: Array.from(selectedIds) });
@@ -204,6 +257,13 @@ function App() {
       <div className="card">
         <h2>Downloads</h2>
         {jobs.length > 0 && (
+          <p className="downloads-summary" aria-live="polite">
+            <span className="downloads-summary-completed">{completedCount} completed</span>
+            {inProgressCount > 0 && <span className="downloads-summary-active">{inProgressCount} in progress</span>}
+            {failedCount > 0 && <span className="downloads-summary-failed">{failedCount} failed</span>}
+          </p>
+        )}
+        {jobs.length > 0 && (
           <div className="downloads-toolbar" style={{ marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
               <input
@@ -231,18 +291,23 @@ function App() {
         <ul className="job-list">
           {jobs.length === 0 && <li>No downloads yet.</li>}
           {jobs.map((j) => (
-            <li key={j.id}>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginRight: '0.5rem' }}>
-                <input
-                  type="checkbox"
-                  checked={selectedIds.has(j.id)}
-                  onChange={() => toggleSelect(j.id)}
-                  aria-label={`Select ${j.title || j.url}`}
-                />
-                <span>{j.title || j.url}</span>
-              </label>
-              <span> {j.status}</span>
-              {j.status === 'downloading' && <span> {Math.round(j.progress)}%</span>}
+            <li key={j.id} className="job-list-item">
+              <div className="job-list-item-header">
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginRight: '0.5rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(j.id)}
+                    onChange={() => toggleSelect(j.id)}
+                    aria-label={`Select ${j.title || j.url}`}
+                  />
+                  <span className="job-title">{j.title || j.url}</span>
+                </label>
+                <span className={`job-status job-status--${j.status}`}>{j.status}</span>
+                {(j.status === 'downloading' || j.status === 'completed') && (
+                  <span className="job-percent">{Math.round(j.progress)}%</span>
+                )}
+              </div>
+              <JobProgressBar status={j.status} progress={j.progress} />
               {j.status === 'completed' && j.filepath && (
                 <span style={{ display: 'block', marginTop: 4, fontSize: 12, color: '#68d391', maxWidth: 560 }} title={j.filepath}>
                   Saved to: {j.filepath}

@@ -92,9 +92,24 @@ class YtDlpSource(VideoSource):
         # Capture actual path written by yt-dlp when status is "finished" (key "filename")
         final_path: list[Optional[str]] = [None]
         if progress_callback:
+            last_percent: list[float] = [0.0]
+
             def _progress(d: dict):
                 if d.get("status") == "downloading":
-                    progress_callback(ProgressInfo(float(d.get("percent") or 0), d.get("speed"), d.get("eta"), "downloading"))
+                    percent = None
+                    raw = d.get("percent")
+                    if raw is not None and isinstance(raw, (int, float)) and 0 <= raw <= 100:
+                        percent = float(raw)
+                    if percent is None:
+                        total = d.get("total_bytes")
+                        downloaded = d.get("downloaded_bytes")
+                        if total is not None and downloaded is not None and total > 0:
+                            percent = min(100.0, (float(downloaded) / float(total)) * 100.0)
+                    if percent is None:
+                        percent = last_percent[0]
+                    else:
+                        last_percent[0] = percent
+                    progress_callback(ProgressInfo(percent, d.get("speed"), d.get("eta"), "downloading"))
                 elif d.get("status") == "finished":
                     if d.get("filename"):
                         final_path[0] = d["filename"]

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 import uuid
 from pathlib import Path
 from typing import Callable, Optional
@@ -22,6 +23,8 @@ _queue = DownloadQueue()
 _running: dict[str, asyncio.Task] = {}
 _paused: set[str] = set()
 _progress_callback: Optional[Callable[[str, ProgressInfo], None]] = None
+_progress_last: dict[str, float] = {}
+_PROGRESS_THROTTLE_S = 0.25
 
 
 def set_progress_callback(cb: Callable[[str, ProgressInfo], None]) -> None:
@@ -58,12 +61,20 @@ async def _run_download(job_id: str) -> None:
             out_dir = str(out_dir)
         Path(out_dir).mkdir(parents=True, exist_ok=True)
 
-        # Progress hook runs inside run_in_executor (worker thread); schedule DB update and broadcast on main loop
+        # Progress hook runs inside run_in_executor (worker thread); schedule DB update and broadcast on main loop (throttled)
         loop = asyncio.get_running_loop()
+
         def progress_cb(info: ProgressInfo):
-            loop.call_soon_threadsafe(lambda: asyncio.create_task(_update_progress(job_id, info.percent)))
-            if _progress_callback:
-                loop.call_soon_threadsafe(lambda: _progress_callback(job_id, info))
+            def maybe_update():
+                now = time.monotonic()
+                last = _progress_last.get(job_id, 0)
+                if info.percent >= 100 or (now - last) >= _PROGRESS_THROTTLE_S:
+                    _progress_last[job_id] = now
+                    asyncio.create_task(_update_progress(job_id, info.percent))
+                    if _progress_callback:
+                        _progress_callback(job_id, info)
+
+            loop.call_soon_threadsafe(maybe_update)
 
         await update_download(conn, job_id, status=JobStatus.DOWNLOADING)
         try:
@@ -84,6 +95,7 @@ async def _run_download(job_id: str) -> None:
     finally:
         await conn.close()
         _running.pop(job_id, None)
+        _progress_last.pop(job_id, None)
         await _maybe_start_next()
 
 

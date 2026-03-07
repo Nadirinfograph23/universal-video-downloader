@@ -21,6 +21,7 @@ interface DownloadsState {
   retry: (jobId: string) => Promise<void>;
   remove: (jobIds: string[]) => Promise<void>;
   clearError: () => void;
+  setJobProgress: (jobId: string, progress: number) => void;
 }
 
 export const useDownloadsStore = create<DownloadsState>((set, get) => ({
@@ -121,4 +122,12 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  setJobProgress: (jobId, progress) => {
+    set((state) => ({
+      jobs: state.jobs.map((j) =>
+        j.id === jobId ? { ...j, progress } : j
+      ),
+    }));
+  },
 }));

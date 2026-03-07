@@ -1,33 +1,8 @@
 /**
  * FE-U3: WebSocket client — connect to /ws/progress with job_id; parse progress messages and update callback.
- * Frontend currently polls; this test documents the contract for a future WS client: parse job_id, percent, speed, eta, status.
  */
-import { describe, it, expect } from 'vitest'
-
-/** Progress message shape we expect from backend WS /ws/progress */
-export interface ProgressMessage {
-  job_id: string
-  percent: number
-  speed: number | null
-  eta: number | null
-  status: string
-}
-
-export function parseProgressMessage(data: string): ProgressMessage | null {
-  try {
-    const o = JSON.parse(data) as Record<string, unknown>
-    if (typeof o.job_id !== 'string' || typeof o.percent !== 'number') return null
-    return {
-      job_id: o.job_id,
-      percent: o.percent,
-      speed: (o.speed as number) ?? null,
-      eta: (o.eta as number) ?? null,
-      status: (o.status as string) ?? 'downloading',
-    }
-  } catch {
-    return null
-  }
-}
+import { describe, it, expect } from 'vitest';
+import { parseProgressMessage } from './progressWs';
 
 describe('parseProgressMessage (WS contract)', () => {
   it('parses valid progress message', () => {

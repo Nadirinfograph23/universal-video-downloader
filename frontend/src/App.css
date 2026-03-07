@@ -111,3 +111,99 @@
 .job-list .actions button {
   margin-left: 0.25rem;
 }
+
+/* Downloads summary (completed / in progress / failed counts) */
+.downloads-summary {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: #aaa;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.downloads-summary-completed {
+  color: #68d391;
+  font-weight: 500;
+}
+.downloads-summary-active {
+  color: #63b3ed;
+}
+.downloads-summary-failed {
+  color: #fc8181;
+}
+
+/* Job list item layout */
+.job-list-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+.job-list-item-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.job-list-item .job-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.job-status {
+  font-size: 0.85rem;
+  text-transform: capitalize;
+}
+.job-status--completed {
+  color: #68d391;
+}
+.job-status--failed {
+  color: #fc8181;
+}
+.job-status--downloading {
+  color: #63b3ed;
+}
+.job-percent {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+}
+.job-list-item .actions {
+  margin-left: 0;
+  margin-top: 0.25rem;
+}
+
+/* Progress bar */
+.progress-bar {
+  height: 8px;
+  min-width: 120px;
+  max-width: 100%;
+  background: #2d2d2d;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: #63b3ed;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+.progress-bar--completed .progress-bar-fill {
+  background: #68d391;
+  width: 100% !important;
+}
+.progress-bar--failed {
+  background: #3d2a2a;
+}
+.progress-bar--failed .progress-bar-fill {
+  background: #fc8181;
+  width: 0% !important;
+}
+.progress-bar--indeterminate .progress-bar-fill {
+  width: 40% !important;
+  animation: progress-indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes progress-indeterminate {
+  0%, 100% { transform: translateX(-100%); }
+  50% { transform: translateX(200%); }
+}
