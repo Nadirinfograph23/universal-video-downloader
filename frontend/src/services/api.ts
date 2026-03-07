@@ -29,10 +29,11 @@ export interface ExtractResponse {
   playlist_entries: { id?: string; title?: string; url: string }[];
 }
 
-export async function extract(url: string): Promise<ExtractResponse> {
+export async function extract(url: string, cookies?: string | null): Promise<ExtractResponse> {
   debugLog('API', 'POST /api/extract', { url });
   try {
-    const { data } = await api.post<ExtractResponse>('/api/extract', { url });
+    const body = cookies?.trim() ? { url, cookies: cookies.trim() } : { url };
+    const { data } = await api.post<ExtractResponse>('/api/extract', body);
     debugLog('API', 'POST /api/extract OK', { title: data.title, formatsCount: data.formats?.length, playlistCount: data.playlist_entries?.length });
     return data;
   } catch (err) {
@@ -43,8 +44,14 @@ export async function extract(url: string): Promise<ExtractResponse> {
 
 export interface DownloadRequest {
   url: string;
+  /** Video title (from extract); shown in downloads list */
+  title?: string | null;
   format_id?: string;
   download_path?: string;
+  /** Netscape-format cookies (optional); used for this download only. */
+  cookies?: string | null;
+  /** Video thumbnail URL (e.g. from extract); shown in downloads list. */
+  thumbnail?: string | null;
 }
 
 export interface DownloadResponse {
@@ -52,9 +59,11 @@ export interface DownloadResponse {
 }
 
 export async function startDownload(payload: DownloadRequest): Promise<DownloadResponse> {
-  debugLog('API', 'POST /api/download', { url: payload.url, format_id: payload.format_id, download_path: payload.download_path });
+  const body = { ...payload };
+  if (!body.cookies?.trim()) delete body.cookies;
+  debugLog('API', 'POST /api/download', { url: body.url, format_id: body.format_id, download_path: body.download_path });
   try {
-    const { data } = await api.post<DownloadResponse>('/api/download', payload);
+    const { data } = await api.post<DownloadResponse>('/api/download', body);
     debugLog('API', 'POST /api/download OK', { job_id: data.job_id });
     return data;
   } catch (err) {
@@ -73,6 +82,8 @@ export interface DownloadItem {
   format_id?: string;
   /** Reason when status is "failed" (from backend yt-dlp/worker) */
   error_message?: string;
+  /** Video thumbnail URL for list UI */
+  thumbnail?: string | null;
   created_at: string;
   updated_at: string;
 }

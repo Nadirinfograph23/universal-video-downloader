@@ -59,7 +59,7 @@ Universal Video Downloader is an **open source video downloader** and **yt-dlp w
 - **Vimeo, TikTok, Twitter/X, Instagram, Facebook, Dailymotion**
 - **1000+ other sites** supported by [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
 
-Age-restricted or private content may require a **cookies file** (set `COOKIES_PATH` in `.env`). **FFmpeg** (on PATH or set `FFMPEG_PATH`) is needed for merging video+audio when you choose formats that download separately.
+Age-restricted or private content may require **cookies**. You can either set `COOKIES_PATH` in `.env` (server-wide) or use **per-user cookies** in the app: open "Use my cookies (optional)", paste Netscape-format cookies (e.g. exported from a browser extension), then Extract/Download—your cookies are sent with the request only and are not stored on the server. **FFmpeg** (on PATH or set `FFMPEG_PATH`) is needed for merging video+audio when you choose formats that download separately.
 
 ---
 

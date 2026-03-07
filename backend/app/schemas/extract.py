@@ -4,6 +4,7 @@ from typing import Any, Optional
 
 class ExtractRequest(BaseModel):
     url: HttpUrl
+    cookies: Optional[str] = None  # Netscape-format cookies (per-user); overrides COOKIES_PATH for this request
 
 
 class FormatItem(BaseModel):

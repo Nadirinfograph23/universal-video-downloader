@@ -30,6 +30,8 @@ function App() {
   const {
     url,
     setUrl,
+    userCookies,
+    setUserCookies,
     extractResult,
     selectedFormatId,
     setSelectedFormat,
@@ -48,11 +50,40 @@ function App() {
   } = useDownloadsStore();
 
   const [showChooseFolder, setShowChooseFolder] = useState(false);
+  const [showCookies, setShowCookies] = useState(false);
+  const [openCopiedId, setOpenCopiedId] = useState<string | null>(null);
+  const [linkCopiedId, setLinkCopiedId] = useState<string | null>(null);
   const [pollingKey, setPollingKey] = useState(0);
+
+  const copyFolderPath = (filepath: string) => {
+    const sep = filepath.includes('\\') ? '\\' : '/';
+    const folder = filepath.slice(0, filepath.lastIndexOf(sep));
+    navigator.clipboard.writeText(folder);
+    setOpenCopiedId(filepath);
+    setTimeout(() => setOpenCopiedId(null), 2000);
+  };
+  const copyVideoLink = (jobId: string, url: string) => {
+    navigator.clipboard.writeText(url);
+    setLinkCopiedId(jobId);
+    setTimeout(() => setLinkCopiedId(null), 2000);
+  };
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [debugEntries, setDebugEntries] = useState<DebugEntry[]>(() => getDebugEntries());
   const [lastError, setLastError] = useState<LastErrorInfo | null>(null);
   const [showDebug, setShowDebug] = useState(true);
+
+  const loadCookiesFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      setUserCookies(text);
+      setShowCookies(true);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   useEffect(() => {
     return subscribeDebugLog(setDebugEntries);
@@ -183,6 +214,42 @@ function App() {
           </button>
         </div>
         <p className="sample-url-hint">New here? Click “Try sample URL” then “Extract” to test.</p>
+        <div className="card" style={{ marginTop: '0.5rem', padding: '0.75rem' }}>
+          <button
+            type="button"
+            onClick={() => setShowCookies((v) => !v)}
+            aria-expanded={showCookies}
+            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '0.95rem', padding: 0, textAlign: 'left', width: '100%' }}
+          >
+            {showCookies ? '▼' : '▶'} Use my cookies (optional)
+          </button>
+          {showCookies && (
+            <div style={{ marginTop: '0.5rem' }}>
+              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: '#94a3b8' }}>
+                If YouTube asks you to sign in, paste Netscape-format cookies here (e.g. from a browser extension). Used for Extract and Download only; not stored on the server.
+              </p>
+              <textarea
+                value={userCookies}
+                onChange={(e) => setUserCookies(e.target.value)}
+                placeholder="# Netscape HTTP Cookie File..."
+                rows={4}
+                style={{ width: '100%', maxWidth: 560, fontFamily: 'monospace', fontSize: 12, padding: '0.5rem', resize: 'vertical' }}
+                aria-label="Cookies (Netscape format)"
+              />
+              <div style={{ marginTop: '0.25rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <label style={{ fontSize: '0.85rem', cursor: 'pointer' }}>
+                  <input type="file" accept=".txt" onChange={loadCookiesFile} style={{ marginRight: '0.25rem' }} />
+                  Load from file
+                </label>
+                {userCookies && (
+                  <button type="button" onClick={() => setUserCookies('')} style={{ fontSize: '0.85rem' }}>
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -291,57 +358,92 @@ function App() {
         <ul className="job-list">
           {jobs.length === 0 && <li>No downloads yet.</li>}
           {jobs.map((j) => (
-            <li key={j.id} className="job-list-item">
-              <div className="job-list-item-header">
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginRight: '0.5rem' }}>
+            <li key={j.id} className="job-list-item job-list-item--card">
+              <div className="job-list-item-top">
+                <label className="job-list-item-check">
                   <input
                     type="checkbox"
                     checked={selectedIds.has(j.id)}
                     onChange={() => toggleSelect(j.id)}
                     aria-label={`Select ${j.title || j.url}`}
                   />
-                  <span className="job-title">{j.title || j.url}</span>
                 </label>
-                <span className={`job-status job-status--${j.status}`}>{j.status}</span>
-                {(j.status === 'downloading' || j.status === 'completed') && (
-                  <span className="job-percent">{Math.round(j.progress)}%</span>
-                )}
-              </div>
-              <JobProgressBar status={j.status} progress={j.progress} />
-              {j.status === 'completed' && j.filepath && (
-                <span style={{ display: 'block', marginTop: 4, fontSize: 12, color: '#68d391', maxWidth: 560 }} title={j.filepath}>
-                  Saved to: {j.filepath}
-                </span>
-              )}
-              {j.status === 'failed' && j.error_message && (
-                <span style={{ display: 'block', marginTop: 4, fontSize: 12, color: '#fc8181', maxWidth: 560 }} title={j.error_message}>
-                  Reason: {j.error_message}
-                </span>
-              )}
-              <span className="actions">
-                {(['queued', 'downloading', 'paused'].includes(j.status)) && (
-                  <>
-                    <button onClick={() => cancel(j.id)}>Cancel</button>
-                    {j.status === 'paused' ? (
-                      <button onClick={() => resume(j.id)}>Resume</button>
-                    ) : (
-                      <button onClick={() => pause(j.id)}>Pause</button>
-                    )}
-                  </>
-                )}
-                {j.status === 'failed' && <button onClick={() => retry(j.id)}>Retry</button>}
-                {j.status === 'completed' && j.filepath && (
+                <div className="job-list-item-thumb">
+                  {j.thumbnail ? (
+                    <img src={j.thumbnail} alt="" width={120} height={68} loading="lazy" />
+                  ) : (
+                    <div className="job-list-item-thumb-placeholder" aria-hidden />
+                  )}
+                </div>
+                <div className="job-list-item-title-wrap">
+                  <span className="job-title" title={j.url}>{j.title || j.url}</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(j.filepath!);
-                    }}
-                    title="Copy file path"
+                    className="job-copy-link-icon"
+                    onClick={() => copyVideoLink(j.id, j.url)}
+                    title="Copy video URL"
+                    aria-label="Copy link"
                   >
-                    Copy path
+                    {linkCopiedId === j.id ? (
+                      <span className="job-copy-link-check" aria-hidden>✓</span>
+                    ) : (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                    )}
                   </button>
-                )}
-              </span>
+                </div>
+              </div>
+              <div className="job-list-item-bottom">
+                <div className="job-list-item-bar-wrap">
+                  <JobProgressBar status={j.status} progress={j.progress} />
+                  <span className="job-percent">{Math.round(j.progress)}%</span>
+                </div>
+                <div className="job-list-item-actions">
+                  {['queued', 'downloading', 'paused'].includes(j.status) && (
+                    <>
+                      <button type="button" onClick={() => cancel(j.id)}>Cancel</button>
+                      {j.status === 'paused' ? (
+                        <button type="button" onClick={() => resume(j.id)}>Resume</button>
+                      ) : (
+                        <button type="button" onClick={() => pause(j.id)}>Pause</button>
+                      )}
+                    </>
+                  )}
+                  {j.status === 'failed' && (
+                    <>
+                      <button type="button" onClick={() => retry(j.id)}>Retry</button>
+                      {j.error_message && (
+                        <span className="job-error-reason" title={j.error_message}>Reason: {j.error_message}</span>
+                      )}
+                    </>
+                  )}
+                  {j.status === 'completed' && j.filepath && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => copyFolderPath(j.filepath!)}
+                        title="Copy folder path (paste in Explorer to open)"
+                      >
+                        {openCopiedId === j.filepath ? 'Copied!' : 'Open'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard.writeText(j.filepath!)}
+                        title="Copy file path"
+                      >
+                        Copy path
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="job-list-item-remove"
+                    onClick={() => remove([j.id])}
+                    aria-label={`Remove ${j.title || j.url}`}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
             </li>
           ))}
         </ul>

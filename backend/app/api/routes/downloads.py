@@ -35,9 +35,12 @@ async def create_download(req: DownloadRequest):
             await set_setting(conn, "download_path", req.download_path)
         job_id = await manager.create_job(
             url=str(req.url),
+            title=req.title,
             format_id=req.format_id,
             output_path=effective_str,
             output_template=req.output_template,
+            cookies=req.cookies,
+            thumbnail=req.thumbnail,
         )
         logger.info("[DEBUG] POST /api/download created job_id=%s output_path=%s", job_id, effective_str)
         return DownloadResponse(job_id=job_id)
@@ -69,6 +72,7 @@ async def list_downloads():
             filepath=j.get("filepath"),
             format_id=j.get("format_id"),
             error_message=j.get("error_message"),
+            thumbnail=j.get("thumbnail"),
             created_at=j["created_at"],
             updated_at=j["updated_at"],
         )

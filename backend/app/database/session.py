@@ -33,11 +33,12 @@ async def init_db(conn: aiosqlite.Connection) -> None:
             updated_at TEXT NOT NULL
         )
     """)
-    # Add error_message for DBs created before this column existed
-    try:
-        await conn.execute("ALTER TABLE downloads ADD COLUMN error_message TEXT")
-    except Exception:
-        pass
+    # Add columns for DBs created before they existed
+    for col in ("error_message", "cookies", "thumbnail"):
+        try:
+            await conn.execute(f"ALTER TABLE downloads ADD COLUMN {col} TEXT")
+        except Exception:
+            pass
     await conn.execute("""
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,

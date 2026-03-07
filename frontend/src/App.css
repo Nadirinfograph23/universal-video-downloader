@@ -138,17 +138,131 @@
   align-items: stretch;
   gap: 0.35rem;
 }
-.job-list-item-header {
+.job-list-item--card {
+  padding: 0.75rem 0;
+  gap: 0.5rem;
+}
+.job-list-item-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.job-list-item-check {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding-top: 0.25rem;
+}
+.job-list-item-check input {
+  margin: 0;
+  cursor: pointer;
+}
+.job-list-item-thumb {
+  flex-shrink: 0;
+  width: 120px;
+  height: 68px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #2d2d2d;
+}
+.job-list-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.job-list-item-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #333 0%, #222 100%);
+}
+.job-list-item-title-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.job-copy-link-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.job-copy-link-icon:hover {
+  color: #63b3ed;
+  background: rgba(99, 179, 237, 0.12);
+}
+.job-copy-link-icon:focus-visible {
+  outline: 1px solid #63b3ed;
+}
+.job-copy-link-check {
+  color: #68d391;
+  font-size: 12px;
+  font-weight: 700;
+}
+.job-list-item .job-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.job-list-item-bottom {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
-.job-list-item .job-title {
+.job-list-item-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex: 1;
   min-width: 0;
+}
+.job-list-item-bar-wrap .progress-bar {
+  flex: 1;
+  min-width: 80px;
+}
+.job-list-item-bar-wrap .job-percent {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+}
+.job-list-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.job-list-item-actions button {
+  margin: 0;
+}
+.job-list-item-remove {
+  margin-left: auto;
+}
+.job-error-reason {
+  font-size: 0.8rem;
+  color: #fc8181;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .job-status {
   font-size: 0.85rem;
@@ -167,10 +281,6 @@
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
   color: #aaa;
-}
-.job-list-item .actions {
-  margin-left: 0;
-  margin-top: 0.25rem;
 }
 
 /* Progress bar */

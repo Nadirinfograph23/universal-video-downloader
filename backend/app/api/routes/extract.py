@@ -27,7 +27,7 @@ async def extract(req: ExtractRequest):
     url = str(req.url)
     logger.info("[DEBUG] POST /api/extract request url=%s", url)
     try:
-        result = await _source.extract(url)
+        result = await _source.extract(url, cookies=req.cookies)
         n_formats = len(result.formats)
         n_playlist = len(result.playlist_entries)
         logger.info(

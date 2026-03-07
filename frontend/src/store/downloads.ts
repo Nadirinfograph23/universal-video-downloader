@@ -6,6 +6,9 @@ import { debugLog, debugLogError } from './debugLog';
 interface DownloadsState {
   url: string;
   setUrl: (u: string) => void;
+  /** Optional Netscape-format cookies (e.g. for YouTube); used for extract and download when set. */
+  userCookies: string;
+  setUserCookies: (c: string) => void;
   extractResult: ExtractResponse | null;
   selectedFormatId: string | null;
   jobs: DownloadItem[];
@@ -26,6 +29,7 @@ interface DownloadsState {
 
 export const useDownloadsStore = create<DownloadsState>((set, get) => ({
   url: '',
+  userCookies: '',
   extractResult: null,
   selectedFormatId: null,
   jobs: [],
@@ -34,10 +38,12 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
 
   setUrl: (u) => set({ url: u }),
 
+  setUserCookies: (c) => set({ userCookies: c }),
+
   setSelectedFormat: (id) => set({ selectedFormatId: id }),
 
   extract: async () => {
-    const { url } = get();
+    const { url, userCookies } = get();
     if (!url.trim()) {
       debugLog('STORE', 'extract skipped: empty url');
       return;
@@ -45,7 +51,7 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
     debugLog('STORE', 'extract start', { url: url.trim() });
     set({ loading: true, error: null });
     try {
-      const result = await api.extract(url.trim());
+      const result = await api.extract(url.trim(), userCookies || undefined);
       set({ extractResult: result, loading: false });
       debugLog('STORE', 'extract success', { title: result.title, formatsCount: result.formats?.length });
     } catch (e: unknown) {
@@ -56,7 +62,7 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
   },
 
   startDownload: async (downloadPath?: string) => {
-    const { url, selectedFormatId } = get();
+    const { url, selectedFormatId, userCookies, extractResult } = get();
     if (!url.trim()) {
       debugLog('STORE', 'startDownload skipped: empty url');
       return { needFolder: false as const, jobId: '' };
@@ -66,8 +72,11 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
     try {
       const res = await api.startDownload({
         url: url.trim(),
+        title: extractResult?.title ?? undefined,
         format_id: selectedFormatId ?? undefined,
         download_path: downloadPath,
+        cookies: userCookies?.trim() || undefined,
+        thumbnail: extractResult?.thumbnail ?? undefined,
       });
       await get().refreshJobs();
       debugLog('STORE', 'startDownload success', { jobId: res.job_id });

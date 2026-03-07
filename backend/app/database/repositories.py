@@ -27,13 +27,15 @@ async def insert_download(
     format_id: Optional[str] = None,
     output_path: Optional[str] = None,
     output_template: Optional[str] = None,
+    cookies: Optional[str] = None,
+    thumbnail: Optional[str] = None,
 ) -> None:
     logger.info("[DEBUG] insert_download id=%s url=%s status=%s output_path=%s", id, url, _status_value(status), output_path)
     now = _now()
     await conn.execute(
-        """INSERT INTO downloads (id, url, title, status, progress, filepath, format_id, output_path, output_template, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 0, NULL, ?, ?, ?, ?, ?)""",
-        (id, url, title or "", _status_value(status), format_id, output_path, output_template, now, now),
+        """INSERT INTO downloads (id, url, title, status, progress, filepath, format_id, output_path, output_template, cookies, thumbnail, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 0, NULL, ?, ?, ?, ?, ?, ?, ?)""",
+        (id, url, title or "", _status_value(status), format_id, output_path, output_template, cookies, thumbnail, now, now),
     )
     await conn.commit()
 
@@ -70,7 +72,7 @@ async def update_download(
 
 async def get_download(conn: aiosqlite.Connection, id: str) -> Optional[dict]:
     cursor = await conn.execute(
-        "SELECT id, url, title, status, progress, filepath, format_id, output_path, output_template, error_message, created_at, updated_at FROM downloads WHERE id = ?",
+        "SELECT id, url, title, status, progress, filepath, format_id, output_path, output_template, error_message, cookies, thumbnail, created_at, updated_at FROM downloads WHERE id = ?",
         (id,),
     )
     row = await cursor.fetchone()
@@ -81,7 +83,7 @@ async def get_download(conn: aiosqlite.Connection, id: str) -> Optional[dict]:
 
 async def list_downloads(conn: aiosqlite.Connection) -> list[dict]:
     cursor = await conn.execute(
-        "SELECT id, url, title, status, progress, filepath, format_id, output_path, output_template, error_message, created_at, updated_at FROM downloads ORDER BY created_at DESC"
+        "SELECT id, url, title, status, progress, filepath, format_id, output_path, output_template, error_message, cookies, thumbnail, created_at, updated_at FROM downloads ORDER BY created_at DESC"
     )
     rows = [dict(r) for r in await cursor.fetchall()]
     logger.debug("[DEBUG] list_downloads count=%s", len(rows))

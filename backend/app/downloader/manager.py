@@ -52,6 +52,7 @@ async def _run_download(job_id: str) -> None:
         url = row["url"]
         format_id = row["format_id"]
         out_dir = row["output_path"]
+        job_cookies = row.get("cookies")
         logger.info("[DEBUG] _run_download job_id=%s url=%s format_id=%s out_dir=%s", job_id, url, format_id, out_dir)
         if not out_dir:
             logger.warning("[DEBUG] _run_download job_id=%s no out_dir, marking failed", job_id)
@@ -78,7 +79,7 @@ async def _run_download(job_id: str) -> None:
 
         await update_download(conn, job_id, status=JobStatus.DOWNLOADING)
         try:
-            filepath = await _source.download(url, out_dir, format_id=format_id, progress_callback=progress_cb)
+            filepath = await _source.download(url, out_dir, format_id=format_id, progress_callback=progress_cb, cookies=job_cookies)
             if filepath:
                 filepath = str(Path(filepath).resolve())
             if not filepath or not Path(filepath).exists():
@@ -138,6 +139,8 @@ async def create_job(
     output_path: Optional[str] = None,
     output_template: Optional[str] = None,
     estimated_bytes: Optional[int] = None,
+    cookies: Optional[str] = None,
+    thumbnail: Optional[str] = None,
 ) -> str:
     """Create a download job. output_path (effective download folder) must be set by the caller (route)."""
     logger.info("[DEBUG] create_job url=%s format_id=%s output_path=%s", url, format_id, output_path)
@@ -155,6 +158,7 @@ async def create_job(
         await insert_download(
             conn, job_id, url, title=title, status=JobStatus.QUEUED,
             format_id=format_id, output_path=output_path, output_template=output_template,
+            cookies=cookies, thumbnail=thumbnail,
         )
         ok = await _queue.enqueue(job_id)
         if not ok:

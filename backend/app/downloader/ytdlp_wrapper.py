@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import tempfile
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -39,10 +40,21 @@ class YtDlpSource(VideoSource):
             opts["ffmpeg_location"] = settings.FFMPEG_PATH
         return opts
 
-    async def extract(self, url: str) -> ExtractResult:
+    async def extract(self, url: str, cookies: Optional[str] = None) -> ExtractResult:
         logger.info("[DEBUG] ytdlp extract url=%s", url)
         opts = {**self._base_opts(), "extract_flat": False, "skip_download": True}
+        if cookies:
+            # Per-request cookies override server COOKIES_PATH for this request
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8") as f:
+                f.write(cookies)
+                opts["cookiefile"] = f.name
+            try:
+                return await self._extract_with_opts(url, opts)
+            finally:
+                Path(opts["cookiefile"]).unlink(missing_ok=True)
+        return await self._extract_with_opts(url, opts)
 
+    async def _extract_with_opts(self, url: str, opts: dict) -> ExtractResult:
         def _run():
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
@@ -84,11 +96,28 @@ class YtDlpSource(VideoSource):
         output_path: str,
         format_id: Optional[str] = None,
         progress_callback: Optional[Callable[[ProgressInfo], None]] = None,
+        cookies: Optional[str] = None,
     ) -> str:
         out_tmpl = str(Path(output_path) / "%(title).200s.%(ext)s")
         opts: dict[str, Any] = {**self._base_opts(), "outtmpl": out_tmpl}
         if format_id:
             opts["format"] = format_id
+        if cookies:
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8") as f:
+                f.write(cookies)
+                opts["cookiefile"] = f.name
+            try:
+                return await self._download_with_opts(url, opts, progress_callback)
+            finally:
+                Path(opts["cookiefile"]).unlink(missing_ok=True)
+        return await self._download_with_opts(url, opts, progress_callback)
+
+    async def _download_with_opts(
+        self,
+        url: str,
+        opts: dict,
+        progress_callback: Optional[Callable[[ProgressInfo], None]] = None,
+    ) -> str:
         # Capture actual path written by yt-dlp when status is "finished" (key "filename")
         final_path: list[Optional[str]] = [None]
         if progress_callback:
@@ -142,7 +171,7 @@ class YtDlpSource(VideoSource):
                     return path_from_info
                 raise ValueError("Download completed but output file path could not be determined")
 
-        logger.info("[DEBUG] ytdlp download url=%s output_path=%s format_id=%s", url, output_path, format_id)
+        logger.info("[DEBUG] ytdlp download url=%s outtmpl=%s format=%s", url, opts.get("outtmpl"), opts.get("format"))
         loop = asyncio.get_running_loop()
         try:
             result = await loop.run_in_executor(None, _run)

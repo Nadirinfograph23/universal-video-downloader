@@ -11,6 +11,7 @@ class DownloadItem(BaseModel):
     filepath: Optional[str] = None
     format_id: Optional[str] = None
     error_message: Optional[str] = None  # reason when status=failed
+    thumbnail: Optional[str] = None  # video thumbnail URL for list UI
     created_at: str
     updated_at: str
 
