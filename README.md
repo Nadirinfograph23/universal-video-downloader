@@ -1,6 +1,27 @@
 # Universal Video Downloader
 
-**Paste a video URL → pick quality → download.** Open-source universal video downloader powered by yt-dlp: YouTube, Vimeo, TikTok, and 1000+ sites. FastAPI + React, self-hosted, no cloud.
+**Open source video downloader and yt-dlp web interface.** Paste a video URL → pick quality → download. YouTube, Vimeo, TikTok, and 1000+ sites. FastAPI + React, self-hosted, no cloud.
+
+---
+
+## Table of contents
+
+- [Tagline](#tagline)
+- [Description](#description)
+- [Key features](#key-features)
+- [Supported sites: YouTube, Vimeo, TikTok and 1000+ (yt-dlp)](#supported-sites-youtube-vimeo-tiktok-and-1000-yt-dlp)
+- [Quick start: run the video downloader locally](#quick-start-run-the-video-downloader-locally)
+- [Copy-paste: run in 3 steps](#copy-paste-run-in-3-steps)
+- [Demo usage](#demo-usage)
+- [Installation: self-hosted video downloader (Python, Node, FFmpeg)](#installation-self-hosted-video-downloader-python-node-ffmpeg)
+- [Project structure](#project-structure)
+- [Key concepts](#key-concepts)
+- [Running tests](#running-tests)
+- [API docs](#api-docs)
+- [Windows](#windows)
+- [yt-dlp updates](#yt-dlp-updates)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
@@ -12,7 +33,7 @@
 
 ## Description
 
-Universal Video Downloader is a **local-first** web app: you run the backend and frontend on your PC or LAN. Paste any supported video URL, **Extract** to get title and format list, choose quality, then **Download**. Files are saved to a folder you choose (or system Downloads). No account, no cloud upload — everything runs on your machine. Built with **FastAPI** (Python) and **React** (TypeScript, Vite). Ideal for self-hosted video downloads, batch/playlist jobs, and developers who want a yt-dlp-based REST API with a ready-made UI.
+Universal Video Downloader is an **open source video downloader** and **yt-dlp web interface**: a local-first web app you run on your PC or LAN. Paste any supported video URL, **Extract** to get title and format list, choose quality, then **Download**. Files are saved to a folder you choose (or system Downloads). No account, no cloud — download video by link from 1000+ sites. Built with **FastAPI** (Python) and **React** (TypeScript, Vite). Ideal for self-hosted video downloads, batch and playlist jobs, and developers who want a yt-dlp-based REST API with a ready-made UI.
 
 ---
 
@@ -30,7 +51,7 @@ Universal Video Downloader is a **local-first** web app: you run the backend and
 
 ---
 
-## Supported platforms and services
+## Supported sites: YouTube, Vimeo, TikTok and 1000+ (yt-dlp)
 
 **Single video and playlist URLs** from:
 
@@ -38,11 +59,13 @@ Universal Video Downloader is a **local-first** web app: you run the backend and
 - **Vimeo, TikTok, Twitter/X, Instagram, Facebook, Dailymotion**
 - **1000+ other sites** supported by [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
 
-Age-restricted or private content may require a **cookies file** (set `COOKIES_PATH` in `.env`). **FFmpeg** (on PATH or `FFMPEG_PATH`) is needed for merging video+audio when you choose formats that download separately.
+Age-restricted or private content may require a **cookies file** (set `COOKIES_PATH` in `.env`). **FFmpeg** (on PATH or set `FFMPEG_PATH`) is needed for merging video+audio when you choose formats that download separately.
 
 ---
 
-## Quick start
+## Quick start: run the video downloader locally
+
+Run the yt-dlp web interface (FastAPI + React) on your machine:
 
 1. **Backend**
    ```bash
@@ -66,6 +89,40 @@ Age-restricted or private content may require a **cookies file** (set `COOKIES_P
 
 3. Open **http://localhost:5173**. API: **http://localhost:8000**. Swagger: **http://localhost:8000/docs**.
 
+For a full step-by-step install guide (Windows, Linux, macOS), see **[docs/INSTALL.md](docs/INSTALL.md)**.
+
+---
+
+## Copy-paste: run in 3 steps
+
+**Linux / macOS (from repo root):**
+
+```bash
+cd backend && python -m venv venv && . venv/bin/activate && pip install -r requirements.txt && uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+In a second terminal:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Then open **http://localhost:5173**.
+
+**Windows (PowerShell, from repo root):**
+
+```powershell
+cd backend; .\venv\Scripts\python.exe -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+In a second terminal:
+
+```powershell
+cd frontend; npm install; npm run dev
+```
+
+Then open **http://localhost:5173**.
+
 ---
 
 ## Demo usage
@@ -78,7 +135,7 @@ How the app works end-to-end:
 4. **Download** — Click **Download**. The job is queued; progress (%, speed, ETA) appears in the download list.
 5. **Completed** — When status is **completed**, use **Copy path** to open the file location. Failed jobs show a **Reason** (error message) for debugging.
 
-**API flow (for scripts or integration):**
+**API flow (for scripts or integration):** see [API docs](#api-docs) and **[docs/API.md](docs/API.md)** for the REST and WebSocket overview.
 
 - `POST /api/extract` with `{ "url": "https://..." }` → returns title, thumbnail, `formats[]`, `playlist_entries[]`.
 - `POST /api/download` with `{ "url": "...", "format_id": "optional", "download_path": "optional" }` → returns `job_id`.
@@ -87,7 +144,9 @@ How the app works end-to-end:
 
 ---
 
-## Installation (detailed)
+## Installation: self-hosted video downloader (Python, Node, FFmpeg)
+
+Full step-by-step instructions for Windows, Linux, and macOS: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 ### Prerequisites
 
@@ -115,6 +174,8 @@ Copy `backend/.env.example` to `backend/.env` and adjust if needed.
 
 ## Project structure
 
+See [Quick start: run the video downloader locally](#quick-start-run-the-video-downloader-locally) for run commands.
+
 ```
 universal-video-downloader/
 ├── backend/
@@ -125,7 +186,7 @@ universal-video-downloader/
 │       ├── core/               # config, logging
 │       ├── database/           # SQLite session, repositories (downloads, settings)
 │       ├── schemas/            # Pydantic request/response (extract, download, settings)
-│       ├── downloader/         # ytdlp_wrapper, queue, manager (workers)
+│       ├── downloader/          # ytdlp_wrapper, queue, manager (workers)
 │       └── api/
 │           ├── routes/         # extract, download, downloads list, pause/resume/cancel/retry, settings
 │           └── websocket/      # /ws/progress
@@ -137,6 +198,7 @@ universal-video-downloader/
 │   │   └── components/         # ChooseFolderModal, etc.
 │   ├── package.json
 │   └── vite.config.ts
+├── docs/                       # INSTALL.md, API.md
 ├── README.md
 ├── CONTRIBUTING.md
 └── GITHUB_SETUP.md             # Repo description, topics, tagline, keywords (copy-paste)
@@ -154,6 +216,8 @@ universal-video-downloader/
 | `frontend/src/store/` | Zustand: download list, progress; API actions. |
 | `frontend/src/services/` | Axios API client. |
 | `frontend/src/components/` | Choose folder modal, etc. |
+
+See also [frontend/README.md](frontend/README.md) for the React app and [GITHUB_SETUP.md](GITHUB_SETUP.md) for repo description and topics.
 
 ---
 
@@ -181,6 +245,8 @@ universal-video-downloader/
 
 When the backend is running: **http://localhost:8000/docs** (Swagger/OpenAPI).
 
+For a short REST and WebSocket overview, see **[docs/API.md](docs/API.md)**.
+
 ---
 
 ## Windows
@@ -199,7 +265,7 @@ yt-dlp is updated frequently for site support. Upgrade: `pip install -U yt-dlp`.
 
 ## Contributing
 
-See **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, lint, tests, and PR workflow. New contributors: start with the README and project structure, then run the app and explore **http://localhost:8000/docs**.
+See **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, lint, tests, and PR workflow. New contributors: start with the README and [project structure](#project-structure), then run the app and explore **http://localhost:8000/docs**.
 
 ---
 
