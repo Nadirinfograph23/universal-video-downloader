@@ -1,0 +1,113 @@
+.app {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.app h1 {
+  margin-bottom: 1.5rem;
+}
+
+.card {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid #333;
+  border-radius: 8px;
+}
+
+.card label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.card input[type="url"] {
+  width: 100%;
+  max-width: 400px;
+  padding: 0.5rem;
+  margin-right: 0.5rem;
+  margin-bottom: 0.5rem;
+  box-sizing: border-box;
+}
+
+.card select {
+  display: block;
+  margin: 0.5rem 0;
+  padding: 0.5rem;
+  min-width: 200px;
+}
+
+.url-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.sample-url-btn {
+  color: #8af;
+  background: transparent;
+  border: 1px solid #5a9;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.sample-url-btn:hover:not(:disabled) {
+  background: rgba(136, 170, 255, 0.12);
+}
+
+.sample-url-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.card button {
+  margin-right: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.error {
+  background: #4a1a1a;
+  color: #f88;
+  padding: 0.75rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.error button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+
+.job-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.job-list li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #333;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.job-list .actions {
+  margin-left: auto;
+}
+
+.job-list .actions button {
+  margin-left: 0.25rem;
+}

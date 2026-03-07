@@ -1,0 +1,17 @@
+{
+  "name": "universal-video-downloader",
+  "version": "0.1.0",
+  "description": "Universal video downloader from URL. YouTube, Vimeo, TikTok, 1000+ sites. Paste link, pick quality, save. FastAPI + React, self-hosted.",
+  "keywords": [
+    "universal-video-downloader",
+    "video-downloader",
+    "youtube-downloader",
+    "yt-dlp",
+    "fastapi",
+    "react",
+    "self-hosted",
+    "open-source"
+  ],
+  "license": "MIT",
+  "private": true
+}
