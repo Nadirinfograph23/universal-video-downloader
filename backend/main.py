@@ -33,7 +33,6 @@ app.include_router(ws_router)
 
 @app.on_event("startup")
 async def startup():
-    # Enable debug logging for entire app (every file in the flow)
     _debug_loggers = (
         "app.core.config",
         "app.database.session",
@@ -46,17 +45,16 @@ async def startup():
         "app.api.routes.downloads",
         "app.api.routes.health",
         "app.api.routes.settings",
+        "app.api.routes.dzagent",
         "app.api.websocket",
     )
     for name in _debug_loggers:
         logging.getLogger(name).setLevel(logging.DEBUG)
-    # Validate FFmpeg
     ffmpeg = shutil.which("ffmpeg") or (settings.FFMPEG_PATH if settings.FFMPEG_PATH else None)
     if not ffmpeg and settings.FFMPEG_PATH:
         ffmpeg = str(Path(settings.FFMPEG_PATH).resolve()) if Path(settings.FFMPEG_PATH).exists() else None
     if not ffmpeg:
         logger.warning("FFmpeg not found on PATH or FFMPEG_PATH; some downloads may fail.")
-    # Validate yt-dlp
     try:
         import yt_dlp  # noqa: F401
     except ImportError:
