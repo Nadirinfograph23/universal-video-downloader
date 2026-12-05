@@ -46,7 +46,6 @@ async def startup():
         "app.api.routes.downloads",
         "app.api.routes.health",
         "app.api.routes.settings",
-        "app.api.routes.dzagent",
         "app.api.websocket",
     )
     for name in _debug_loggers:
