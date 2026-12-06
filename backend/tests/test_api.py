@@ -1,5 +1,6 @@
 """BE-I1 extract, BE-I2 download, BE-I3 disk, BE-I4 list, BE-I5 cancel, BE-I6 pause/resume, BE-I7 retry, BE-I8 settings, BE-I9 health."""
 import asyncio
+import os
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -157,3 +158,16 @@ async def test_retry_failed_job(app_with_db):
                 r3 = await client.get("/api/downloads")
                 j = next((x for x in r3.json() if x["id"] == job_id), None)
                 assert j is not None and j["status"] in ("queued", "downloading")
+
+
+@pytest.mark.asyncio
+async def test_dzagent_routes_are_mounted_and_protected(app_with_db):
+    """The integration router must be mounted; missing server configuration returns 503, not 404."""
+    with patch.dict(os.environ, {"DZAGENT_API_KEY": ""}):
+        async with AsyncClient(transport=ASGITransport(app=app_with_db), base_url="http://test") as client:
+            response = await client.post(
+                "/api/dzagent/extract",
+                json={"url": "https://www.instagram.com/reel/example/"},
+            )
+            assert response.status_code == 503
+            assert response.json()["detail"] == "DZ Agent API is not configured"
