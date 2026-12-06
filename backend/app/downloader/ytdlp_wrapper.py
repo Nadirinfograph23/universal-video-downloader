@@ -40,8 +40,11 @@ class YtDlpSource(VideoSource):
             opts["ffmpeg_location"] = settings.FFMPEG_PATH
         # Use the private bgutil sidecar only when configured for this test environment.
         if settings.BGUTIL_POT_BASE_URL:
+            # Keep yt-dlp's maintained YouTube client defaults. Hard-coding older
+            # clients (tv/web_safari) can break extraction as YouTube rolls changes.
+            # The bgutil provider is available to mint PO Tokens whenever the
+            # selected client requires them.
             opts["extractor_args"] = {
-                "youtube": {"player_client": ["mweb", "tv", "web_safari"]},
                 "youtubepot-bgutilhttp": {"base_url": settings.BGUTIL_POT_BASE_URL},
             }
         return opts
