@@ -38,6 +38,12 @@ class YtDlpSource(VideoSource):
             opts["cookiefile"] = self._cookies_path
         if settings.FFMPEG_PATH:
             opts["ffmpeg_location"] = settings.FFMPEG_PATH
+        # Use the private bgutil sidecar only when configured for this test environment.
+        if settings.BGUTIL_POT_BASE_URL:
+            opts["extractor_args"] = {
+                "youtube": {"player_client": ["mweb", "tv", "web_safari"]},
+                "youtubepot-bgutilhttp": {"base_url": settings.BGUTIL_POT_BASE_URL},
+            }
         return opts
 
     async def extract(self, url: str, cookies: Optional[str] = None) -> ExtractResult:
