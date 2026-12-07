@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
+import os
 import tempfile
+import threading
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Any, Callable, Optional
 
 import yt_dlp
@@ -25,17 +29,91 @@ def _format_from_info(f: dict) -> FormatInfo:
     )
 
 
+
+_instagram_cookie_lock = threading.Lock()
+_instagram_cookie_cache: Optional[str] = None
+
+
+def _is_instagram_url(url: Optional[str]) -> bool:
+    if not url:
+        return False
+    try:
+        host = (urlsplit(url).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    return host == "instagram.com" or host.endswith(".instagram.com")
+
+
+def _instagram_cookie_file() -> Optional[str]:
+    """Materialize validated Instagram Netscape cookies from Railway secrets, never logging their contents."""
+    global _instagram_cookie_cache
+    encoded = settings.INSTAGRAM_COOKIES_BASE64
+    raw = settings.INSTAGRAM_COOKIES
+    if not encoded and not raw:
+        return None
+
+    with _instagram_cookie_lock:
+        if _instagram_cookie_cache and Path(_instagram_cookie_cache).is_file():
+            return _instagram_cookie_cache
+
+        try:
+            if encoded:
+                cookie_text = base64.b64decode(encoded.strip(), validate=True).decode("utf-8-sig")
+            else:
+                cookie_text = (raw or "").lstrip("\ufeff")
+        except Exception as exc:
+            raise ValueError("Instagram cookies secret is not valid Base64/UTF-8 Netscape data") from exc
+
+        instagram_rows: list[str] = []
+        for line in cookie_text.splitlines():
+            if not line.strip():
+                continue
+            http_only = line.startswith("#HttpOnly_")
+            if line.startswith("#") and not http_only:
+                continue
+            row = line[len("#HttpOnly_"):] if http_only else line
+            fields = row.split("\t")
+            if len(fields) < 7:
+                raise ValueError("Instagram cookies secret is not valid Netscape cookie data")
+            domain = fields[0].lstrip(".").lower()
+            if domain == "instagram.com" or domain.endswith(".instagram.com"):
+                instagram_rows.append(("#HttpOnly_" if http_only else "") + row)
+
+        if not instagram_rows:
+            raise ValueError("Instagram cookies secret contains no instagram.com cookies")
+
+        fd, cookie_path = tempfile.mkstemp(prefix="uvd-instagram-cookies-", suffix=".txt")
+        try:
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as cookie_file:
+                cookie_file.write("\n".join(instagram_rows) + "\n")
+        except Exception:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            Path(cookie_path).unlink(missing_ok=True)
+            raise
+        _instagram_cookie_cache = cookie_path
+        return cookie_path
+
+
 class YtDlpSource(VideoSource):
     def __init__(self, proxy: Optional[str] = None, cookies_path: Optional[str] = None):
         self._proxy = proxy or settings.PROXY
         self._cookies_path = cookies_path or settings.COOKIES_PATH
 
-    def _base_opts(self) -> dict:
+    def _base_opts(self, url: Optional[str] = None) -> dict:
         opts: dict[str, Any] = {"quiet": True, "no_warnings": True}
         if self._proxy:
             opts["proxy"] = self._proxy
         if self._cookies_path:
             opts["cookiefile"] = self._cookies_path
+        # Instagram authentication is isolated to Instagram URLs; it never changes YouTube/other-site requests.
+        if _is_instagram_url(url):
+            instagram_cookie_path = _instagram_cookie_file()
+            if instagram_cookie_path:
+                opts["cookiefile"] = instagram_cookie_path
         if settings.FFMPEG_PATH:
             opts["ffmpeg_location"] = settings.FFMPEG_PATH
         # Use the private bgutil sidecar only when configured for this test environment.
@@ -51,7 +129,7 @@ class YtDlpSource(VideoSource):
 
     async def extract(self, url: str, cookies: Optional[str] = None) -> ExtractResult:
         logger.info("[DEBUG] ytdlp extract url=%s", url)
-        opts = {**self._base_opts(), "extract_flat": False, "skip_download": True}
+        opts = {**self._base_opts(url), "extract_flat": False, "skip_download": True}
         if cookies:
             # Per-request cookies override server COOKIES_PATH for this request
             with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8") as f:
@@ -108,7 +186,7 @@ class YtDlpSource(VideoSource):
         cookies: Optional[str] = None,
     ) -> str:
         out_tmpl = str(Path(output_path) / "%(title).200s.%(ext)s")
-        opts: dict[str, Any] = {**self._base_opts(), "outtmpl": out_tmpl}
+        opts: dict[str, Any] = {**self._base_opts(url), "outtmpl": out_tmpl}
         if format_id:
             opts["format"] = format_id
         if cookies:
