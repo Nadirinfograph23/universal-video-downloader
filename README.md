@@ -169,6 +169,8 @@ Copy `backend/.env.example` to `backend/.env` and adjust if needed.
 | `FFMPEG_PATH`    | Optional path to FFmpeg binary. |
 | `PROXY`          | Optional proxy URL. |
 | `COOKIES_PATH`   | Optional path to cookies file for age-restricted/private content. |
+| `INSTAGRAM_COOKIES_BASE64` | Optional Base64-encoded Netscape cookies, used only for Instagram URLs. Keep it in Railway Variables, never Git. |
+| `INSTAGRAM_COOKIES` | Alternative raw multiline Netscape cookies, used only for Instagram URLs. Keep it secret. |
 
 ---
 
