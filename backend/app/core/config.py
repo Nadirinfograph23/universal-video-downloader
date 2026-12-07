@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     FFMPEG_PATH: Optional[str] = None
     PROXY: Optional[str] = None
     COOKIES_PATH: Optional[str] = None
+    # Optional Instagram-only Netscape cookies supplied through Railway secrets.
+    INSTAGRAM_COOKIES_BASE64: Optional[str] = None
+    INSTAGRAM_COOKIES: Optional[str] = None
     BGUTIL_POT_BASE_URL: Optional[str] = None
 
     @field_validator("DB_PATH", mode="before")
